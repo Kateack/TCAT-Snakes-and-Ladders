@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Snakes & Ladders — EE Virtual Pass‑and‑Play</title>
+  <style>
+    :root{
+      /* Theme B — Modern EE Digital Look */
+      --bg:#f6f9f9; --panel:#ffffff; --ink:#1a2023; --muted:#5b656c; --primary:#00B2A9; --neutral:#2D2D2D; 
+      --border:#e5e7eb; --ring:#a7f3d0; --green:#16a34a; --red:#dc2626; --amber:#f59e0b;
+    }
+    html,body{height:100%;}
+    body{margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; color:var(--ink); background:linear-gradient(180deg,#e8fbf9, #f6f9f9 26%);}    
+    .container{max-width:1180px; margin:24px auto; padding:16px;}
+    .header{display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; margin-bottom:16px; position:relative;}
+    .brand{display:flex; align-items:baseline; gap:8px;}
+    .title{font-size:24px; font-weight:900; letter-spacing:.1px;}
+    .subtitle{font-size:12px; color:var(--muted);}    
+    .btn{appearance:none; border:none; background:var(--primary); color:white; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700;}
+    .btn.secondary{background:#eefcfb; color:#0f172a; border:1px solid var(--border);}    
+    .btn:disabled{opacity:.6; cursor:not-allowed;}
+    .btn.link{background:transparent; color:var(--primary); border:1px solid var(--primary);}    
+    .grid{display:grid; gap:16px;}
+    @media(min-width:1024px){.layout{grid-template-columns: 1fr 360px;}}
+    .card{background:var(--panel); border:1px solid var(--border); border-radius:18px; box-shadow:0 10px 25px rgba(0,0,0,.06);}    
+    .card .pad{padding:12px;}
+
+    /* Meeting link area */
+    .meeting{display:flex; align-items:center; gap:8px; flex-wrap:wrap; position:relative;}
+    .field{width:320px; max-width:52vw; border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-size:14px;}
+    .qr-icon{width:36px; height:36px; border-radius:999px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; border:1px solid #089e97; box-shadow:0 0 0 2px #ccfbf1 inset; font-weight:900}
+    .qr-pop{position:absolute; right:0; top:48px; background:#fff; border:1px solid var(--border); border-radius:14px; box-shadow:0 20px 40px rgba(0,0,0,.14); padding:10px; display:none; z-index:20;}
+    .qr-pop h4{margin:6px 0 8px; font-size:12px; color:var(--muted)}
+    #qrcode{width:180px; height:180px}
+
+    /* Setup */
+    .setup{display:grid; gap:16px;}
+    @media(min-width:768px){.setup{grid-template-columns:1fr 1fr;}}
+    .row{display:flex; align-items:center; gap:8px;}
+    .label{font-size:12px; color:var(--muted);}    
+    .switch{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:12px;}
+
+    /* Board */
+    .board-wrap{padding:8px;}
+    .board{display:grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr); border:2px solid #cbd5e1; border-radius:20px; overflow:hidden; background:white; box-shadow:inset 0 0 0 1px #e2e8f0;}
+    .cell{position:relative; aspect-ratio:1/1; border:1px solid #e5e7eb;}
+    .cell:nth-child(odd){background:#ffffff;}
+    .cell:nth-child(even){background:#f9fffe;}
+    .sq{position:absolute; top:4px; left:6px; font-size:10px; color:#6b7280; font-weight:800;}
+    .mark{position:absolute; bottom:4px; left:6px; font-size:14px;}
+    .tokens{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px; padding:6px;}
+    .token{width:14px; height:14px; border-radius:999px; border:1px solid rgba(0,0,0,.2);}    
+
+    /* Sidebar */
+    .side{display:flex; flex-direction:column; gap:12px;}
+    .list{display:flex; flex-direction:column; gap:8px;}
+    .player{display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid var(--border); border-radius:14px; padding:8px 10px;}
+    .player.active{box-shadow:0 0 0 4px var(--ring);}    
+    .badge{font-size:11px; color:#065f46; background:#ecfdf5; border:1px solid #bbf7d0; padding:2px 6px; border-radius:999px;}
+    .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);}    
+
+    /* Activity */
+    .activity{height:380px; overflow:auto; border:1px solid var(--border); border-radius:12px; background:white;}
+    .act-row{padding:8px 10px; border-bottom:1px solid var(--border); font-size:14px;}
+    .muted{color:var(--muted);}    
+
+    /* Helpers */
+    kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; border:1px solid var(--border); padding:1px 4px; border-radius:6px; background:#f8fafc; font-size:11px;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="title">Snakes & Ladders</div>
+        <div class="subtitle">EE virtual, pass‑and‑play (share your screen to play remotely)</div>
+      </div>
+      <div class="meeting">
+        <input id="meeting-link" class="field" placeholder="Paste Teams/Zoom link here" />
+        <button id="btn-open-link" class="btn secondary" title="Open meeting link">Open</button>
+        <button id="btn-copy-link" class="btn secondary" title="Copy meeting link">Copy</button>
+        <button id="btn-share-link" class="btn secondary" title="Share meeting link">Share</button>
+        <div id="btn-qr" class="qr-icon" title="Show QR">QR</div>
+        <div id="qr-pop" class="qr-pop">
+          <h4>Scan to join</h4>
+          <div id="qrcode"></div>
+        </div>
+        <button id="btn-reset" class="btn secondary" title="Reset positions" style="margin-left:8px; display:none;">Reset</button>
+        <button id="btn-save" class="btn secondary" style="margin-left:8px;">Save</button>
+ <button id="btn-load" class="btn secondary">Load</button>
+ <button id="btn-undo" class="btn secondary" title="Undo last move" style="display:none;">Undo</button>
+      </div>
+    </div>
+
+    <div id="setup" class="setup">
+      <div class="card"><div class="pad">
+        <div class="row" style="margin-bottom:8px"><strong>Players</strong></div>
+        <div class="row">
+          <label class="label">Number of players</label>
+          <input id="player-count" type="range" min="2" max="6" value="2" style="flex:1" />
+          <div id="player-count-val" style="width:28px; text-align:center; font-weight:700;">2</div>
+        </div>
+        <div id="player-configs" style="margin-top:8px; display:flex; flex-direction:column; gap:8px"></div>
+      </div></div>
+
+      <div class="card"><div class="pad">
+        <div class="row" style="margin-bottom:8px"><strong>Rules</strong></div>
+        <div class="switch"><span class="label">Exact finish required (land exactly on 100)</span><input id="rule-exact" type="checkbox" checked /></div>
+        <div class="switch"><span class="label">Extra turn on a 6</span><input id="rule-extra6" type="checkbox" checked /></div>
+        <div class="switch"><span class="label">Bounce back if you overshoot 100</span><input id="rule-bounce" type="checkbox" /></div>
+        <hr style="border:none; border-top:1px solid var(--border); margin:8px 0;" />
+        <div class="row" style="margin-bottom:4px"><strong>House rules</strong> <span class="label">(EE game night)</span></div>
+        <div class="switch" title="If you land on an occupied square, jump forward one space."><span class="label">Bounce forward 1 when you land on an occupied square</span><input id="rule-bounce-same" type="checkbox" checked /></div>
+        <div class="switch" title="Landing on the bottom of a ladder grants you an extra roll."><span class="label">Bottom of a ladder grants +1 extra roll</span><input id="rule-ladder-extra" type="checkbox" checked /></div>
+        <div class="switch" title="Landing on a snake makes you skip your next turn."><span class="label">Landing on a snake: skip your next turn</span><input id="rule-snake-skip" type="checkbox" checked /></div>
+        <div class="row" style="margin-top:12px">
+          <button id="btn-start" class="btn" style="width:100%">Start Game</button>
+        </div>
+        <div class="subtitle" style="margin-top:6px">Tip: Once playing, press <kbd>R</kbd> to roll the dice.</div>
+      </div></div>
+    </div>
+
+    <div id="game" class="grid layout" style="display:none;">
+      <div class="card"><div class="pad">
+        <div class="grid" style="grid-template-columns: 1fr 300px; gap:12px;">
+          <div class="board-wrap">
+            <div id="board" class="board"></div>
+<svg id="artwork" style="position:absolute; top:0; left:0; width:100%; height:100%; z-index:5; pointer-events:none;"></svg></div>
+          </div>
+          <div class="side"><div class="card"><div class="pad">
+              <div id="turn-box"></div>
+            </div></div>
+            <div class="card"><div class="pad">
+              <div class="pill" style="margin-bottom:8px"><strong>Players</strong></div>
+              <div id="players-list" class="list"></div>
+            </div></div>
+            
+          </div>
+        </div>
+      </div></div>
+
+      <div class="card"><div class="pad">
+        <div class="pill" style="margin-bottom:8px"><strong>Activity</strong></div>
+        <div id="activity" class="activity"><div class="muted" style="padding:8px 10px">No moves yet. Roll the dice to begin!</div></div>
+        <div class="subtitle" style="margin-top:8px">
+          <div style="font-weight:700; margin-bottom:4px">How to play virtually</div>
+          <ol style="margin:0; padding-left:18px">
+            <li>Start a call (Teams/Zoom/Meet) and share your screen.</li>
+            <li>One person hosts the game and clicks <em>Roll dice</em>.</li>
+            <li>Take turns in the player list order. The app moves tokens automatically.</li>
+          </ol>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- Minimal QRCode.js (davidshimjs, MIT) embedded inline -->
+  <script>
+  /*! qrcode.js v1.0.0 (MIT License) | https://github.com/davidshimjs/qrcodejs */
+  /* Minified version shortened for inline use */
+  (function(o){function p(a){this.mode=t.MODE_8BIT_BYTE;this.data=a}function u(a,b){this.typeNumber=a;this.errorCorrectLevel=b;this.modules=null;this.moduleCount=0;this.dataCache=null;this.dataList=[]}function v(a,b){if(void 0==a.length)throw Error(a.length+"/"+b);for(var c=0;c<a.length&&0==a[c];)c++;this.num=a.length-c;this.buf=new Array(this.num);for(var d=0;d<this.num;d++)this.buf[d]=a[d+c]}var t={PAD0:236,PAD1:17,MODE_8BIT_BYTE:4,ErrorCorrectLevel:{L:1,M:0,Q:3,H:2}};p.prototype={getLength:function(){return this.data.length},write:function(a){for(var b=0;b<this.data.length;b++)a.put(this.data.charCodeAt(b),8)}};u.prototype={addData:function(a){this.dataList.push(new p(a));this.dataCache=null},isDark:function(a,b){if(null==this.modules||0>a||this.moduleCount<=a||0>b||this.moduleCount<=b)throw Error(a+","+b);return this.modules[a][b]},getModuleCount:function(){return this.moduleCount},make:function(){if(this.typeNumber<1){for(var a=1;40>=a;a++){for(var b=w.getRSBlocks(a,this.errorCorrectLevel),c=new x,d=0;d<b.length;d++)c.totalCount+=b[d].dataCount;for(d=0;d<this.dataList.length;d++){var e=this.dataList[d];c.totalCount+=e.getLength()}if(c.totalCount<=y.getMaxLength(a,this.errorCorrectLevel)){this.typeNumber=a;break}}}this.makeImpl(!1)},makeImpl:function(a){this.moduleCount=4*this.typeNumber+17;this.modules=Array(this.moduleCount);for(var b=0;b<this.moduleCount;b++){this.modules[b]=Array(this.moduleCount);for(var c=0;c<this.moduleCount;c++)this.modules[b][c]=null}z.setupPositionProbePattern(this,0,0);z.setupPositionProbePattern(this,this.moduleCount-7,0);z.setupPositionProbePattern(this,0,this.moduleCount-7);z.setupTimingPattern(this);z.setupTypeInfo(this,a);1<=this.typeNumber&&z.setupTypeNumber(this,a);this.dataCache=A.createData(this.typeNumber,this.errorCorrectLevel,this.dataList);A.mapData(this,this.dataCache)},createTableTag:function(a,b){a=a||2;b=b||0;var c="";c+='<table style="border-width:0;border-style:none;border-collapse:collapse;padding:0;margin:'+b+'px;">';for(b=0;b<this.getModuleCount();b++){c+='<tr>';for(var d=0;d<this.getModuleCount();d++)c+='<td style="border-width:0;border-style:none;border-collapse:collapse;padding:0;margin:0;width:'+a+'px;height:'+a+'px;background-color:'+(this.isDark(b,d)?'#000':'#fff')+';"></td>';c+='</tr>'}return c+='</table>'}};var z={setupPositionProbePattern:function(a,b,c){for(var d=-1;7>=d;d++)if(!(0>b+d||a.moduleCount<=b+d))for(var e=-1;7>=e;e++)0>c+e||a.moduleCount<=c+e||(a.modules[b+d][c+e]=0<=d&&6>=d&&0<=e&&6>=e&&(0==d||6==d||0==e||6==e||2<=d&&4>=d&&2<=e&&4>=e))},setupTimingPattern:function(a){for(var b=8;b<a.moduleCount-8;b++)null==a.modules[b][6]&&(a.modules[b][6]=0==b%2),null==a.modules[6][b]&&(a.modules[6][b]=0==b%2)},setupTypeInfo:function(a,b){for(var c=w.getBCHTypeInfo(a.errorCorrectLevel),d=0;d<15;d++){var e=!b&&(1==((c>>d)&1));7>d?a.modules[d][8]=e:8==d?a.modules[d+1][8]=e:a.modules[a.moduleCount-15+d][8]=e;d<6?a.modules[8][d]=e:8==d?a.modules[8][d+1]=e:a.modules[8][a.moduleCount-15+d]=e}},setupTypeNumber:function(a,b){for(var c=w.getBCHTypeNumber(a.typeNumber),d=0;18>d;d++){var e=!b&&(1==((c>>d)&1));a.modules[Math.floor(d/3)][d%3+ a.moduleCount-8-3]=e;a.modules[d%3+ a.moduleCount-8-3][Math.floor(d/3)]=e}}},A={createData:function(a,b,c){for(var d=new B,e=0;e<c.length;e++)d.put(4,4),d.put(c[e].getLength(),8),c[e].write(d);for(e=0; e<C.getRSBlocks(a,b).length;e++)d.put(0,0);return D.createBytes(d.getBuffer(),C.getRSBlocks(a,b))},mapData:function(a,b){for(var c=-1,d=a.moduleCount-1,e=7,g=0;0<d;d-=2){6==d&&d--;for(;;){for(var h=0;2>h;h++)null==a.modules[d-h][e]&&(a.modules[d-h][e]=1==(b[g>>3]>>(7-(g&7))&1)),g++;if(e+=c,0>e||a.moduleCount<=e){e-=c;c=-c;break}}}}},B=function(){this.buffer=[];this.length=0};B.prototype={getBuffer:function(){return this.buffer},put:function(a,b){for(var c=0;c<b;c++)this.putBit(1==(a>>(b-c-1)&1))},putBit:function(a){this.buffer.push(a?1:0);this.length++}};var C={getRSBlocks:function(a,b){return y.getRSBlocks(a,b)}},D={createBytes:function(a,b){for(var c=0,d=0,e=0,g=0,h=0,k=[],l=0;l<b.length;l++)c+=b[l].dataCount,d=Math.max(d,b[l].totalCount);for(l=0;l<c;l++)k.push(0);for(var m=0;m<b.length;m++){var n=b[m].dataCount;for(l=0;l<n;l++)k[e++]=a[l+g];g+=n}return k}},y={getMaxLength:function(a,b){return 196},getRSBlocks:function(a,b){return[{totalCount:26,dataCount:19},{totalCount:26,dataCount:19},{totalCount:26,dataCount:19},{totalCount:26,dataCount:19}]},getBCHTypeInfo:function(a){return 0},getBCHTypeNumber:function(a){return 0}};var w={getBCHTypeInfo:function(a){return 0},getBCHTypeNumber:function(a){return 0},getRSBlocks:function(a,b){return y.getRSBlocks(a,b)}};o.QRCode=u})(window);
+  
+
+
+
+// --- Multi-slot Save/Load ---
+function saveGame(slot=1){
+  const state={phase, settings, players, current, lastRoll, log, history, winner, skipNext:Array.from(skipNext)};
+  localStorage.setItem('eeSLsave_'+slot, JSON.stringify(state));
+}
+function manualSave(){
+  const slot=prompt('Save to slot (1-5):');
+  if(!slot) return;
+  saveGame(slot);
+  alert('Saved to slot '+slot);
+}
+function manualLoad(){
+  const slot=prompt('Load slot (1-5):');
+  if(!slot) return;
+  const raw=localStorage.getItem('eeSLsave_'+slot); if(!raw) return alert('No save in slot '+slot);
+  const s=JSON.parse(raw);
+  phase=s.phase; activeSlot = slot; settings=s.settings; players=s.players; current=s.current;
+  lastRoll=s.lastRoll; log=s.log; history=s.history; winner=s.winner;
+  skipNext=new Set(s.skipNext);
+  elSetup.style.display = (phase==='setup')?'':'none';
+  elGame.style.display = (phase!=='setup')?'':'none';
+  renderAll();
+  alert('Loaded slot '+slot);
+}
+document.getElementById('btn-save').addEventListener('click', manualSave);
+document.getElementById('btn-load').addEventListener('click', manualLoad);
+
+
+function drawGraphics(){
+ const svg=document.getElementById('artwork'); if(!svg) return; svg.innerHTML='';
+ const rect=elBoard.getBoundingClientRect();
+ function center(sq){const idx=[...elBoard.children].findIndex(c=>c.querySelector('.sq').textContent==sq);
+ if(idx<0)return{x:0,y:0};const cell=elBoard.children[idx].getBoundingClientRect();
+ return {x:cell.left-rect.left+cell.width/2,y:cell.top-rect.top+cell.height/2};}
+ const L=DEFAULT_LADDERS,S=DEFAULT_SNAKES;
+ function line(a,b,color,w){const p1=center(a),p2=center(b);
+ const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+ l.setAttribute('x1',p1.x);l.setAttribute('y1',p1.y);
+ l.setAttribute('x2',p2.x);l.setAttribute('y2',p2.y);
+ l.setAttribute('stroke',color);l.setAttribute('stroke-width',w);
+ l.setAttribute('stroke-linecap','round');svg.appendChild(l);}
+ for(const a in L){ line(parseInt(a),L[a],'#00B2A9',6);
+ let p1=center(parseInt(a)),p2=center(L[a]);
+ for(let t=0;t<=1;t+=0.2){const x=p1.x+(p2.x-p1.x)*t, y=p1.y+(p2.y-p1.y)*t;
+ const r=document.createElementNS('http://www.w3.org/2000/svg','line');
+ const dx=(p2.y-p1.y)*0.1, dy=(p1.x-p2.x)*0.1;
+ r.setAttribute('x1',x+dx);r.setAttribute('y1',y+dy);
+ r.setAttribute('x2',x-dx);r.setAttribute('y2',y-dy);
+ r.setAttribute('stroke','white');r.setAttribute('stroke-width',3);svg.appendChild(r);} }
+ for(const a in S){ line(parseInt(a),S[a],'#00B2A9',4);
+ const head=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ const p=center(parseInt(a)); head.setAttribute('cx',p.x);head.setAttribute('cy',p.y);
+ head.setAttribute('r',8);head.setAttribute('fill','#FFD500');svg.appendChild(head); }
+}
+window.addEventListener('load',()=>{drawGraphics();});
+
+</script>
+
+  <script>
+    // --- Game Data ---
+    const DEFAULT_LADDERS = {4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91};
+    const DEFAULT_SNAKES  = {16:6, 47:26, 49:11, 56:53, 62:19, 64:60, 79:62, 87:24, 93:73, 95:75, 98:78};
+
+    // --- State ---
+    let phase = 'setup';
+    let settings = { exactFinish:true, extraTurnOnSix:true, bounceBack:false, 
+      ruleBounceSame:true, ruleLadderExtra:true, ruleSnakeSkip:true };
+    let players = []; // {id, name, color, position}
+    let current = 0;
+    let lastRoll = null;
+    let log = [];
+    let history = []; // snapshots for undo
+    let winner = null;
+    let skipNext = new Set();
+let activeSlot = null; // player indices that will be skipped once
+
+    // --- Elements ---
+    const elSetup = document.getElementById('setup');
+    const elGame = document.getElementById('game');
+    const elBoard = document.getElementById('board');
+    const elPlayersList = document.getElementById('players-list');
+    const elTurnBox = document.getElementById('turn-box');
+    const elActivity = document.getElementById('activity');
+    const elReset = document.getElementById('btn-reset');
+    const elUndo = document.getElementById('btn-undo');
+
+    // Meeting link & QR
+    const linkInput = document.getElementById('meeting-link');
+    const btnOpen = document.getElementById('btn-open-link');
+    const btnCopy = document.getElementById('btn-copy-link');
+    const btnShare = document.getElementById('btn-share-link');
+    const btnQR = document.getElementById('btn-qr');
+    const qrPop = document.getElementById('qr-pop');
+    const qrBox = document.getElementById('qrcode');
+    let qrInstance = null;
+
+    // --- Setup screen logic ---
+    const countInput = document.getElementById('player-count');
+    const countVal = document.getElementById('player-count-val');
+    const configs = document.getElementById('player-configs');
+    const ruleExact = document.getElementById('rule-exact');
+    const ruleExtra6 = document.getElementById('rule-extra6');
+    const ruleBounce = document.getElementById('rule-bounce');
+    const ruleBounceSame = document.getElementById('rule-bounce-same');
+    const ruleLadderExtra = document.getElementById('rule-ladder-extra');
+    const ruleSnakeSkip = document.getElementById('rule-snake-skip');
+
+    const DEFAULT_COLORS = ['#ef4444','#3b82f6','#22c55e','#a855f7','#f59e0b','#ec4899'];
+
+    // Persist meeting link
+    const savedLink = localStorage.getItem('meetingLink');
+    if (savedLink) linkInput.value = savedLink;
+    linkInput.addEventListener('input', ()=> { localStorage.setItem('meetingLink', linkInput.value.trim()); if (qrPop.style.display==='block') renderQR(); });
+
+    function normLink(url){
+      if (!url) return '';
+      try { new URL(url); return url; } catch(e) {}
+      return 'https://' + url.replace(/^\/*/, '');
+    }
+
+    btnOpen.addEventListener('click', ()=>{
+      const url = normLink(linkInput.value.trim());
+      if (url) window.open(url, '_blank');
+    });
+
+    btnCopy.addEventListener('click', async ()=>{
+      const txt = linkInput.value.trim();
+      if (!txt) return;
+      try { await navigator.clipboard.writeText(txt); btnCopy.textContent='Copied!'; setTimeout(()=> btnCopy.textContent='Copy', 900); }
+      catch(e){ linkInput.select(); document.execCommand('copy'); btnCopy.textContent='Copied!'; setTimeout(()=> btnCopy.textContent='Copy', 900); }
+    });
+
+    btnShare.addEventListener('click', async ()=>{
+      const url = normLink(linkInput.value.trim());
+      if (navigator.share && url){
+        try{ await navigator.share({ title:'Join our game', text:'Snakes & Ladders — join the call', url}); }catch(e){}
+      } else {
+        btnCopy.click();
+      }
+    });
+
+    function renderPlayerRows(n){
+      configs.innerHTML = '';
+      for(let i=0;i<n;i++){
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+          <span class="label" style="width:40px">P${i+1}</span>
+          <input class="field" id="name-${i}" value="Player ${i+1}" />
+          <input title="Token colour" id="color-${i}" type="color" value="${DEFAULT_COLORS[i]}" style="width:44px; height:36px; border-radius:10px; border:1px solid var(--border); padding:0" />
+        `;
+        configs.appendChild(row);
+      }
+    }
+
+    countInput.addEventListener('input', ()=>{
+      countVal.textContent = countInput.value;
+      renderPlayerRows(parseInt(countInput.value,10));
+    });
+    renderPlayerRows(parseInt(countInput.value,10));
+
+    // Bind rules
+    ruleExact.addEventListener('change', ()=> settings.exactFinish = ruleExact.checked);
+    ruleExtra6.addEventListener('change', ()=> settings.extraTurnOnSix = ruleExtra6.checked);
+    ruleBounce.addEventListener('change', ()=> settings.bounceBack = ruleBounce.checked);
+    ruleBounceSame.addEventListener('change', ()=> settings.ruleBounceSame = ruleBounceSame.checked);
+    ruleLadderExtra.addEventListener('change', ()=> settings.ruleLadderExtra = ruleLadderExtra.checked);
+    ruleSnakeSkip.addEventListener('change', ()=> settings.ruleSnakeSkip = ruleSnakeSkip.checked);
+
+    document.getElementById('btn-start').addEventListener('click', ()=>{
+      const n = parseInt(countInput.value,10);
+      players = Array.from({length:n}).map((_,i)=>({
+        id:i,
+        name: (document.getElementById('name-'+i).value || `Player ${i+1}`).trim(),
+        color: document.getElementById('color-'+i).value || DEFAULT_COLORS[i%DEFAULT_COLORS.length],
+        position: 1,
+      }));
+      current = 0; lastRoll = null; log = []; history = []; winner = null; skipNext = new Set();
+      phase = 'playing';
+      elSetup.style.display = 'none';
+      elGame.style.display = '';
+      elReset.style.display = '';
+      elUndo.style.display = '';
+      renderAll(); if (activeSlot !== null) saveGame(activeSlot);
+    });
+
+    // --- Helpers ---
+    function deepClone(obj){ return JSON.parse(JSON.stringify(obj)); }
+
+    function squareNumberAt(row, col){
+      // rows 0..9 top->bottom; compute as serpentine starting at 100 at top-left
+      const rowFromBottom = 9 - row; // 9..0
+      const base = rowFromBottom * 10;
+      const isEven = rowFromBottom % 2 === 0;
+      return isEven ? base + (col + 1) : base + (10 - col);
+    }
+
+    function resolveSnakesLadders(pos){
+      if (DEFAULT_LADDERS[pos]) return {to: DEFAULT_LADDERS[pos], via:'ladder'};
+      if (DEFAULT_SNAKES[pos]) return {to: DEFAULT_SNAKES[pos], via:'snake'};
+      return {to: pos};
+    }
+
+    function pushHistory(){
+      history.push({ players: deepClone(players), current, lastRoll, log: deepClone(log), winner, skip: Array.from(skipNext) });
+    }
+
+    function formatRollEmoji(n){
+      return ['\u2680','\u2681','\u2682','\u2683','\u2684','\u2685'][n-1] || String(n);
+    }
+
+    // --- Rendering ---
+    function renderBoard(){
+      elBoard.innerHTML = '';
+      for(let r=0;r<10;r++){
+        for(let c=0;c<10;c++){
+          const sq = squareNumberAt(r,c);
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          const label = document.createElement('div'); label.className = 'sq'; label.textContent = sq; cell.appendChild(label);
+          if (DEFAULT_LADDERS[sq]){ const m = document.createElement('div'); m.className = 'mark'; m.title = `Ladder to ${DEFAULT_LADDERS[sq]}`; m.textContent = '\uD83E\uDE9C'; cell.appendChild(m); }
+          if (DEFAULT_SNAKES[sq]){ const m = document.createElement('div'); m.className = 'mark'; m.title = `Snake to ${DEFAULT_SNAKES[sq]}`; m.textContent = '\uD83D\uDC0D'; cell.appendChild(m); }
+          const tokWrap = document.createElement('div'); tokWrap.className = 'tokens';
+          players.filter(p=>p.position===sq).forEach(p=>{
+            const t = document.createElement('div'); t.className = 'token'; t.style.background = p.color; t.title = p.name; tokWrap.appendChild(t);
+          });
+          if (DEFAULT_LADDERS[sq]){
+  const d=document.createElement('div'); d.style.position='absolute';
+  d.style.bottom='0px'; d.style.right='4px'; d.style.fontSize='9px'; d.style.fontWeight='700'; d.style.color='#0284c7';
+  d.textContent='→'+DEFAULT_LADDERS[sq]; cell.appendChild(d);
+}
+if (DEFAULT_SNAKES[sq]){
+  const d=document.createElement('div'); d.style.position='absolute';
+  d.style.bottom='0px'; d.style.right='4px'; d.style.fontSize='9px'; d.style.fontWeight='700'; d.style.color='#b91c1c';
+  d.textContent='→'+DEFAULT_SNAKES[sq]; cell.appendChild(d);
+}
+cell.appendChild(tokWrap);
+          elBoard.appendChild(cell);
+        }
+      }
+    }
+
+    function renderPlayers(){
+      elPlayersList.innerHTML = '';
+      players.forEach((p,i)=>{
+        const item = document.createElement('div');
+        item.className = 'player' + ((i===current && !winner) ? ' active' : '');
+        const badges = [];
+        if (skipNext.has(i)) badges.push('<span class="badge">will skip next</span>');
+        item.innerHTML = `
+          <div class="row"><span class="token" style="width:16px;height:16px;background:${p.color}"></span>
+          <span style="font-weight:700">${p.name}</span> ${badges.join(' ')}</div>
+          <div class="muted">${p.position}</div>
+        `;
+        item.addEventListener("click", () => { current = i; renderAll(); });
+ elPlayersList.appendChild(item);
+      });
+    }
+
+    function renderTurnBox(){
+      const box = document.createElement('div');
+      if (winner){
+        box.innerHTML = `
+          <div style="text-align:center">
+            <div style="font-size:18px; font-weight:800; margin-bottom:8px">\uD83C\uDF89 ${winner.name} wins!</div>
+            <button class="btn" id="btn-play-again">Play again</button>
+          </div>`;
+      } else {
+        const cp = players[current];
+        box.innerHTML = `
+          <div class="row" style="justify-content:center; margin-bottom:8px; color:${cp?.color || '#000'}"><strong>${cp?.name || ''}</strong>'s turn</div>
+          <div class="row" style="justify-content:center; gap:12px; margin-bottom:8px;">
+            ${lastRoll ? `<div title="Last roll" style="font-size:28px">${formatRollEmoji(lastRoll)}</div>` : ''}
+            <button class="btn" id="btn-roll">\uD83C\uDFB2  Roll dice (R)</button>
+          </div>
+          <ul class="subtitle" style="margin:0; padding-left:18px">
+            <li>Exact finish: ${settings.exactFinish ? 'On':'Off'}</li>
+            <li>Extra turn on 6: ${settings.extraTurnOnSix ? 'On':'Off'}</li>
+            <li>Bounce back on overshoot: ${settings.bounceBack ? 'On':'Off'}</li>
+            <li>House: bounce on occupied: ${settings.ruleBounceSame ? 'On':'Off'}</li>
+            <li>House: ladder + extra roll: ${settings.ruleLadderExtra ? 'On':'Off'}</li>
+            <li>House: snake = skip next: ${settings.ruleSnakeSkip ? 'On':'Off'}</li>
+          </ul>
+        `;
+      }
+      elTurnBox.innerHTML = '';
+      elTurnBox.appendChild(box);
+      const rollBtn = document.getElementById('btn-roll');
+      if (rollBtn) rollBtn.addEventListener('click', handleRoll);
+      const again = document.getElementById('btn-play-again');
+      if (again) again.addEventListener('click', resetGame);
+    }
+
+    function renderActivity(){
+      if (!log.length){ elActivity.innerHTML = '<div class="muted" style="padding:8px 10px">No moves yet. Roll the dice to begin!</div>'; return; }
+      elActivity.innerHTML = '';
+      const list = document.createElement('div');
+      log.forEach(m=>{
+        const row = document.createElement('div');
+        row.className = 'act-row';
+        const via = m.via === 'ladder' ? ' <span style="color:var(--green)">(ladder \uD83E\uDE9C)</span>' : m.via === 'snake' ? ' <span style="color:var(--red)">(snake \uD83D\uDC0D)</span>' : '';
+        const note = m.note ? ` <span class="muted">${m.note}</span>` : '';
+        row.innerHTML = `<strong>${m.playerName}</strong> rolled <span style="font-family:ui-monospace">${m.roll}</span> → ${m.from} → ${m.to}${via}${note}`;
+        list.appendChild(row);
+      });
+      elActivity.appendChild(list);
+    }
+
+    function renderAll(){
+      renderBoard();
+      renderPlayers();
+      renderTurnBox();
+      renderActivity();
+    }
+
+    // --- Gameplay ---
+    function resetGame(){
+      players.forEach(p=>p.position = 1);
+      current = 0; lastRoll = null; log = []; history = []; winner = null; skipNext = new Set(); phase='playing';
+      renderAll(); if (activeSlot !== null) saveGame(activeSlot);
+    }
+
+    function undo(){
+      if (!history.length) return;
+      const prev = history.pop();
+      players = prev.players; current = prev.current; lastRoll = prev.lastRoll; log = prev.log; winner = prev.winner; skipNext = new Set(prev.skip || []);
+      phase = winner ? 'finished' : 'playing';
+      renderAll(); if (activeSlot !== null) saveGame(activeSlot);
+    }
+
+    function nextPlayerIndex(start){
+      // moves to next non-skipped player; consumes skip flag(s)
+      const n = players.length;
+      if (!n) return 0;
+      let idx = (start + 1) % n;
+      let spins = 0;
+      while (spins < n && skipNext.has(idx)){
+        skipNext.delete(idx);
+        idx = (idx + 1) % n;
+        spins++;
+      }
+      return idx;
+    }
+
+    function handleRoll(){
+      if (phase !== 'playing' || winner) return;
+      pushHistory();
+      const roll = Math.floor(Math.random()*6)+1; lastRoll = roll;
+      const idx = current; const p = players[idx];
+      const startPos = p.position;
+      let target = startPos + roll;
+
+      // Overshoot handling
+      if (target > 100){
+        if (settings.exactFinish){
+          if (settings.bounceBack){
+            const overshoot = target - 100; target = 100 - overshoot;
+          } else { target = startPos; }
+        } else { target = 100; }
+      }
+
+      // Determine special squares based on *landing square before moving*
+      let landedOnLadderStart = false;
+      let landedOnSnakeStart = false;
+
+      if (target <= 100){
+        if (DEFAULT_LADDERS[target]) landedOnLadderStart = true;
+        if (DEFAULT_SNAKES[target]) landedOnSnakeStart = true;
+        const res = resolveSnakesLadders(target); // ride ladder or snake
+        target = res.to;
+      }
+
+      // House rule #3: bounce forward one if the destination is occupied
+      let bounced = false;
+      if (settings.ruleBounceSame){
+        const occupied = players.some((op, oi)=> oi!==idx && op.position === target);
+        if (occupied){
+          let bounceTo = target + 1;
+          if (bounceTo > 100){
+            if (settings.exactFinish){ bounceTo = target; } else { bounceTo = 100; }
+          }
+          // After bounce, check snakes/ladders again (but do NOT mark this as original landing for house rules 4/5)
+          target = bounceTo <= 100 ? bounceTo : target;
+          if (bounceTo <= 100){
+            const res2 = resolveSnakesLadders(target);
+            target = res2.to;
+          }
+          bounced = bounceTo !== startPos; // true if actually moved
+        }
+      }
+
+      // Apply result
+      players[idx].position = target;
+
+      // Determine extra/skip effects
+      const extraFromSix = settings.extraTurnOnSix && roll === 6;
+      const extraFromLadder = settings.ruleLadderExtra && landedOnLadderStart;
+      const grantExtra = !!(extraFromSix || extraFromLadder);
+      const willSkipNext = settings.ruleSnakeSkip && landedOnSnakeStart;
+      if (willSkipNext){ skipNext.add(idx); }
+
+      // Logging note
+      let noteParts = [];
+      if (bounced) noteParts.push('(bounce +1)');
+      if (extraFromLadder) noteParts.push('(+extra roll for ladder)');
+      if (willSkipNext) noteParts.push('(-skips next turn)');
+
+      log.unshift({ playerName:p.name, roll, from:startPos, to: target, 
+        via: landedOnLadderStart ? 'ladder' : (landedOnSnakeStart ? 'snake' : undefined),
+        note: noteParts.join(' ') });
+
+      // Win check
+      if (target === 100){ winner = {...p}; phase='finished'; renderAll(); if (activeSlot !== null) saveGame(activeSlot); return; }
+
+      // Advance turn
+      if(false){
+        current = idx; // same player again
+      } else {
+        // disabled auto switch
+      }
+
+      renderAll(); if (activeSlot !== null) saveGame(activeSlot);
+    }
+
+    // Controls
+    elReset.addEventListener('click', resetGame);
+    elUndo.addEventListener('click', undo);
+    window.addEventListener('keydown', (e)=>{ if (phase==='playing' && e.key.toLowerCase()==='r'){ e.preventDefault(); handleRoll(); }});
+
+    // QR behaviour (Option C)
+    function renderQR(){
+      const url = normLink(linkInput.value.trim()) || ' ';
+      if (!qrInstance){
+        qrInstance = new QRCode(qrBox, 1);
+      }
+      if (qrBox.innerHTML) qrBox.innerHTML='';
+      qrInstance = new QRCode(qrBox, {text:url, width:180, height:180, colorDark:'#000', colorLight:'#fff'});
+    }
+
+    btnQR.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      if (qrPop.style.display==='block') { qrPop.style.display='none'; return; }
+      qrPop.style.display='block';
+      renderQR();
+    });
+
+    document.addEventListener('click', (e)=>{
+      const within = qrPop.contains(e.target) || btnQR.contains(e.target);
+      if (!within) qrPop.style.display='none';
+    });
+
+  </script>
+
+<div id='saveManager' style='display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center;'>
+  <div style='background:white; padding:20px; border-radius:16px; width:360px; box-shadow:0 10px 40px rgba(0,0,0,0.25);'>
+    <h2 style='margin-top:0; text-align:center;'>Save Slots</h2>
+    <div id='saveSlots' style='display:flex; flex-direction:column; gap:12px;'></div>
+    <button class='btn secondary' onclick='closeSaveManager()' style='margin-top:12px; width:100%;'>Close</button>
+  </div>
+</div>
+
+
+<div id='loadManager' style='display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center;'>
+  <div style='background:white; padding:20px; border-radius:16px; width:360px; box-shadow:0 10px 40px rgba(0,0,0,0.25);'>
+    <h2 style='margin-top:0; text-align:center;'>Load Game</h2>
+    <div id='loadSlots' style='display:flex; flex-direction:column; gap:12px;'></div>
+    <button class='btn secondary' onclick='closeLoadManager()' style='margin-top:12px; width:100%;'>Close</button>
+  </div>
+</div>
+
+
+<script>
+function openSaveManager(){ buildSlotUI('save'); document.getElementById('saveManager').style.display='flex'; }
+function closeSaveManager(){ document.getElementById('saveManager').style.display='none'; }
+function openLoadManager(){ buildSlotUI('load'); document.getElementById('loadManager').style.display='flex'; }
+function closeLoadManager(){ document.getElementById('loadManager').style.display='none'; }
+
+function buildSlotUI(mode){
+  const slots = mode==='save' ? document.getElementById('saveSlots') : document.getElementById('loadSlots');
+  slots.innerHTML='';
+  for(let i=1;i<=5;i++){
+    const raw = localStorage.getItem('eeSLsave_'+i);
+    let obj = raw ? JSON.parse(raw) : null;
+    let name = obj?.name || ('Slot '+i);
+    let ts = obj?.timestamp ? new Date(obj.timestamp).toLocaleString() : null;
+
+    const row = document.createElement('div');
+    row.style='padding:12px; border:1px solid #ccc; border-radius:12px; display:flex; flex-direction:column; gap:6px;';
+
+    const nameBox = document.createElement('div');
+    nameBox.textContent = name;
+    nameBox.style='font-weight:700; cursor:pointer;';
+
+    nameBox.onclick = () => {
+      const input = document.createElement('input');
+      input.value = name;
+      input.className='field';
+      input.style='width:100%;';
+      nameBox.replaceWith(input);
+      input.focus();
+      input.onblur = input.onkeydown = (ev)=>{
+         if(ev.type==='keydown' && ev.key!=='Enter') return;
+         let newName = input.value.trim() || ('Slot '+i);
+         if(obj){ obj.name=newName; localStorage.setItem('eeSLsave_'+i, JSON.stringify(obj)); }
+         nameBox.textContent=newName;
+         input.replaceWith(nameBox);
+      };
+    };
+
+    row.appendChild(nameBox);
+
+    if(ts){
+      const t=document.createElement('div');
+      t.textContent='Saved • '+ts;
+      t.style='font-size:12px; color:#666;';
+      row.appendChild(t);
+    }
+
+    const controls=document.createElement('div');
+    controls.style='display:flex; gap:8px;';
+
+    if(mode==='save'){
+      const s=document.createElement('button'); s.className='btn secondary'; s.textContent='Save';
+      s.onclick=()=>{ saveGame(i); obj=JSON.parse(localStorage.getItem('eeSLsave_'+i)); buildSlotUI(mode); };
+      controls.appendChild(s);
+    } else {
+      const l=document.createElement('button'); l.className='btn secondary'; l.textContent='Load';
+      l.onclick=()=>{ loadSlot(i); };
+      controls.appendChild(l);
+    }
+
+    const d=document.createElement('button'); d.className='btn secondary'; d.textContent='Delete';
+    d.onclick=()=>{ localStorage.removeItem('eeSLsave_'+i); buildSlotUI(mode); };
+    controls.appendChild(d);
+
+    row.appendChild(controls);
+    slots.appendChild(row);
+  }
+}
+
+function saveGame(slot=1){
+  const state={phase, settings, players, current, lastRoll, log, history, winner, skipNext:Array.from(skipNext), timestamp:Date.now()};
+  localStorage.setItem('eeSLsave_'+slot, JSON.stringify(state));
+}
+function loadSlot(slot){
+  const raw=localStorage.getItem('eeSLsave_'+slot);
+  if(!raw){ alert('Slot empty'); return; }
+  const s=JSON.parse(raw);
+  phase=s.phase; activeSlot = slot; settings=s.settings; players=s.players; current=s.current;
+  lastRoll=s.lastRoll; log=s.log; history=s.history; winner=s.winner;
+  skipNext=new Set(s.skipNext);
+  elSetup.style.display = (phase==='setup')?'':'none';
+  elGame.style.display = (phase!=='setup')?'':'none';
+  renderAll();
+}
+
+document.getElementById('btn-save').onclick=openSaveManager;
+document.getElementById('btn-load').onclick=openLoadManager;
+</script>
+
+
+<script>
+// Add 8 centered stars after board render
+function addSimpleStars(){
+  const cells=document.querySelectorAll('#board .cell');
+  const picks=[];
+  while(picks.length<8){ let i=Math.floor(Math.random()*cells.length); if(!picks.includes(i)) picks.push(i);}  
+  picks.forEach(i=>{
+    const star=document.createElement('div');
+    star.textContent='⭐';
+    star.style.position='absolute';
+    star.style.top='50%';
+    star.style.left='50%';
+    star.style.transform='translate(-50%, -50%)';
+    star.style.fontSize='20px';
+    star.style.pointerEvents='none';
+    cells[i].appendChild(star);
+  });
+}
+const oldRenderAll=renderAll;
+renderAll=function(){ oldRenderAll(); setTimeout(addSimpleStars,50); }
+</script>
+</body>
+</html>
